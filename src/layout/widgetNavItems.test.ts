@@ -33,16 +33,13 @@ describe("isGroupActive", () => {
   );
   assert.ok(budget && isWidgetNavGroup(budget));
 
-  it("est actif sur BDC, CRA, PV (listes et fiches)", () => {
+  it("est actif sur BDC, PA, CRA, PV (listes et fiches)", () => {
     assert.equal(isGroupActive("/bdc", budget), true);
     assert.equal(isGroupActive("/bdc/9", budget), true);
+    assert.equal(isGroupActive("/pa", budget), true);
+    assert.equal(isGroupActive("/pa/1", budget), true);
     assert.equal(isGroupActive("/cra", budget), true);
     assert.equal(isGroupActive("/pv", budget), true);
-  });
-
-  it("n’est pas actif sur Plans d’activité tant que l’entrée est masquée", () => {
-    assert.equal(isGroupActive("/pa", budget), false);
-    assert.equal(isGroupActive("/pa/1", budget), false);
   });
 
   it("n’est pas actif hors Budget (dont Mon carnet / revue)", () => {
@@ -83,6 +80,7 @@ describe("flattenNavLinks", () => {
       "/",
       "/weekly",
       "/bdc",
+      "/pa",
       "/cra",
       "/pv",
       "/produits",
@@ -104,6 +102,7 @@ describe("WIDGET_MODULE_LINKS", () => {
       [
         { text: "Weekly Ops", href: "/weekly", status: "in_progress" },
         { text: "Bons de commande", href: "/bdc", status: "in_progress" },
+        { text: "Plans d’activité", href: "/pa", status: "in_progress" },
         { text: "Prestation / CRA", href: "/cra", status: "in_progress" },
         { text: "Procès-verbaux", href: "/pv", status: "coming" },
         { text: "Produits", href: "/produits", status: "in_progress" },

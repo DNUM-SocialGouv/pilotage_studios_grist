@@ -51,7 +51,7 @@ export const WIDGET_NAV_ITEMS: WidgetNavItem[] = [
     text: "Budget",
     children: [
       { text: "Bons de commande", href: "/bdc", status: "in_progress" },
-      // Masqué temporairement (démo) — remettre : { text: "Plans d’activité", href: "/pa", status: "in_progress" },
+      { text: "Plans d’activité", href: "/pa", status: "in_progress" },
       { text: "Prestation / CRA", href: "/cra", status: "in_progress" },
       { text: "Procès-verbaux", href: "/pv", status: "coming" },
     ],
