@@ -22,6 +22,7 @@ import {
   craDeclarerTotalHt,
   formatCraCarnetBdcLabel,
   initCraDeclarerDrafts,
+  insertCraDeclarerDecimalSeparator,
   normalizeCraDeclarerJoursInput,
   parseCraDeclarerJours,
   periodeTimestampForMonthKey,
@@ -410,11 +411,39 @@ export function CraDeclarerPage() {
                               <input
                                 id={joursInputId}
                                 className="fr-input cra-carnet__jours-input"
-                                type="text"
+                                type="number"
                                 inputMode="decimal"
+                                min={0}
+                                step={0.5}
                                 autoComplete="off"
                                 placeholder="0"
                                 value={draft.nbJours}
+                                onKeyDown={(e) => {
+                                  if (e.key !== "," && e.key !== "Decimal") return;
+                                  e.preventDefault();
+                                  updateDraft(presta.enfantId, {
+                                    nbJours: insertCraDeclarerDecimalSeparator(
+                                      draft.nbJours,
+                                    ),
+                                  });
+                                }}
+                                onBeforeInput={(e) => {
+                                  if (e.data !== ",") return;
+                                  e.preventDefault();
+                                  updateDraft(presta.enfantId, {
+                                    nbJours: insertCraDeclarerDecimalSeparator(
+                                      draft.nbJours,
+                                    ),
+                                  });
+                                }}
+                                onPaste={(e) => {
+                                  const text = e.clipboardData.getData("text");
+                                  if (!text.includes(",")) return;
+                                  e.preventDefault();
+                                  updateDraft(presta.enfantId, {
+                                    nbJours: normalizeCraDeclarerJoursInput(text),
+                                  });
+                                }}
                                 onChange={(e) =>
                                   updateDraft(presta.enfantId, {
                                     nbJours: normalizeCraDeclarerJoursInput(

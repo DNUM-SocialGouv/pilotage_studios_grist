@@ -118,23 +118,44 @@ export function initCraDeclarerDrafts(
 }
 
 /**
- * Saisie jours du carnet : garde les chiffres et un seul séparateur.
- * La virgule française (« 0,5 ») devient un point, pour ne pas dépendre
- * d’un champ numérique qui avale la virgule du clavier.
+ * Saisie jours du carnet : chiffres et un seul séparateur.
+ * La virgule française (« 0,5 ») devient un point.
+ * Une deuxième virgule ou un deuxième point arrête la lecture :
+ * « 1,5,5 » reste 1,5 et ne devient pas 1,55.
  */
 export function normalizeCraDeclarerJoursInput(raw: string): string {
-  const compact = raw.replace(/\s/g, "").replace(",", ".");
-  let seenDot = false;
-  let out = "";
-  for (const ch of compact) {
-    if (ch >= "0" && ch <= "9") {
-      out += ch;
-    } else if (ch === "." && !seenDot) {
-      seenDot = true;
-      out += ch;
+  let intPart = "";
+  let fracPart = "";
+  let seenSep = false;
+  for (const ch of raw) {
+    if (ch === " " || ch === "\u00a0" || ch === "\u202f" || ch === "\t") {
+      continue;
     }
+    if (ch >= "0" && ch <= "9") {
+      if (seenSep) fracPart += ch;
+      else intPart += ch;
+      continue;
+    }
+    if (ch === "," || ch === ".") {
+      if (seenSep) break;
+      seenSep = true;
+      continue;
+    }
+    if (intPart.length > 0 || seenSep) break;
   }
-  return out;
+  if (!seenSep) return intPart;
+  return `${intPart}.${fracPart}`;
+}
+
+/**
+ * Remplace une virgule frappée dans le champ numérique par un point.
+ * Le champ `type="number"` n’accepte pas la virgule du clavier français.
+ */
+export function insertCraDeclarerDecimalSeparator(current: string): string {
+  const base = normalizeCraDeclarerJoursInput(current);
+  if (base.includes(".")) return base;
+  if (!base) return "0.";
+  return `${base}.`;
 }
 
 /** Parse un champ jours : nombre ≥ 0, demi-journées OK ; vide = null (ligne ignorée). */
