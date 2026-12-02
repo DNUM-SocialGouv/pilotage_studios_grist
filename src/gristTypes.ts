@@ -6,13 +6,16 @@ export type GristFetchTableResult = Record<string, unknown[]> & { id: number[] }
 export type GristTableCreateResult = { id: number } | Array<{ id: number }>;
 
 export interface GristTableOps {
-  create: (record: {
-    fields: Record<string, unknown>;
-  }) => Promise<GristTableCreateResult>;
-  update: (record: {
-    id: number;
-    fields: Record<string, unknown>;
-  }) => Promise<void>;
+  create: (
+    record:
+      | { fields: Record<string, unknown> }
+      | Array<{ fields: Record<string, unknown> }>,
+  ) => Promise<GristTableCreateResult>;
+  update: (
+    record:
+      | { id: number; fields: Record<string, unknown> }
+      | Array<{ id: number; fields: Record<string, unknown> }>,
+  ) => Promise<void>;
   /**
    * Suppression de lignes — allowlist `WRITE_TABLE_DELETE_ALLOWLIST` uniquement
    * (`Weekly_action`, `Weekly_agenda`, `Portage_Projet`). `rowIds` = un ou plusieurs ids numériques.
@@ -38,6 +41,13 @@ export interface GristApi {
       baseUrl: string;
       ttlMsecs: number;
     }>;
+    /**
+     * Plusieurs écritures dans une seule action Grist (tout ou rien).
+     * Réservé aux helpers allowlistés — pas d’appel libre depuis l’UI.
+     */
+    applyUserActions?: (
+      actions: unknown[][],
+    ) => Promise<{ retValues?: unknown[] }>;
   };
   getAccessToken?: (options?: { readOnly?: boolean }) => Promise<{
     token: string;

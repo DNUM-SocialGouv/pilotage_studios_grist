@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Alert } from "@codegouvfr/react-dsfr/Alert";
 import { Button } from "@codegouvfr/react-dsfr/Button";
@@ -16,12 +16,14 @@ import {
   buildCraDeclarerSaveRows,
   buildRealiseDeclarerFields,
   craDeclarerDefaultMonthKey,
+  craDeclarerDraftIsDirty,
   craDeclarerMonthOptions,
   craDeclarerPrestationGroups,
   craDeclarerPrestationRowsFlat,
   craDeclarerTotalHt,
   formatCraCarnetBdcLabel,
   initCraDeclarerDrafts,
+  mergeCraDeclarerDraftsAfterSave,
   insertCraDeclarerDecimalSeparator,
   normalizeCraDeclarerJoursInput,
   parseCraDeclarerJours,
@@ -30,10 +32,7 @@ import {
 } from "../utils/craDeclarer";
 import { equipeMontantLisible } from "../utils/equipeList";
 import { formatMontantEur } from "../utils/formatMontant";
-import {
-  createRealiseRecord,
-  updateRealiseRecord,
-} from "../utils/realiseGristWrite";
+import { saveRealiseDeclarerBatch } from "../utils/realiseGristWrite";
 
 type CarnetTabId = "en-cours" | "passees";
 
@@ -75,6 +74,8 @@ export function CraDeclarerPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState<string | null>(null);
   const [tabId, setTabId] = useState<CarnetTabId>("en-cours");
+  /** Le rechargement après publication ne doit pas effacer le message. */
+  const preserveSaveAlertRef = useRef(false);
 
   const monthOptions = useMemo(() => craDeclarerMonthOptions(), []);
 
@@ -149,7 +150,18 @@ export function CraDeclarerPage() {
       setDrafts([]);
       return;
     }
-    setDrafts(initCraDeclarerDrafts(flatRows, data.suivi, data.self.id, monthKey));
+    const serverDrafts = initCraDeclarerDrafts(
+      flatRows,
+      data.suivi,
+      data.self.id,
+      monthKey,
+    );
+    if (preserveSaveAlertRef.current) {
+      preserveSaveAlertRef.current = false;
+      setDrafts((prev) => mergeCraDeclarerDraftsAfterSave(serverDrafts, prev));
+      return;
+    }
+    setDrafts(serverDrafts);
     setSaveOk(null);
     setSaveError(null);
   }, [data.self, data.status, data.suivi, flatRows, monthKey]);
@@ -170,52 +182,56 @@ export function CraDeclarerPage() {
     setSaveError(null);
     setSaveOk(null);
     try {
-      const rows = buildCraDeclarerSaveRows(drafts, rowsByEnfantId);
+      const dirty = drafts.filter((draft) =>
+        craDeclarerDraftIsDirty(draft, data.suivi, data.self!.id, monthKey),
+      );
+      const rows = buildCraDeclarerSaveRows(dirty, rowsByEnfantId);
       if (rows.length === 0) {
         throw new Error("Rien à enregistrer : indiquez des jours ou une description.");
       }
       const periodeTs = periodeTimestampForMonthKey(monthKey);
-      let created = 0;
-      let updated = 0;
-      let failedLabel: string | null = null;
-      try {
-        for (const row of rows) {
-          const label =
-            rowsByEnfantId.get(row.enfantId)?.prestationLibelle ??
-            `prestation #${row.enfantId}`;
-          failedLabel = label;
-          const fields = buildRealiseDeclarerFields({
-            intervenantId: data.self.id,
-            enfantId: row.enfantId,
-            nbJours: row.nbJours,
-            taches: row.taches,
-            periodeTs,
-            equipeLabel: data.self.equipeLabel,
-          });
-          if (row.existingRealiseId != null) {
-            await updateRealiseRecord(row.existingRealiseId, fields);
-            updated += 1;
-          } else {
-            await createRealiseRecord(fields);
-            created += 1;
-          }
-        }
-        failedLabel = null;
-        setSaveOk(
-          `Carnet enregistré : ${created} création${created > 1 ? "s" : ""}, ${updated} mise${updated > 1 ? "s" : ""} à jour.`,
+      const toFields = (row: (typeof rows)[number]) =>
+        buildRealiseDeclarerFields({
+          intervenantId: data.self!.id,
+          enfantId: row.enfantId,
+          nbJours: row.nbJours,
+          taches: row.taches,
+          periodeTs,
+        });
+      const creates = rows.filter((row) => row.existingRealiseId == null);
+      const updates = rows.filter(
+        (row): row is (typeof rows)[number] & { existingRealiseId: number } =>
+          row.existingRealiseId != null,
+      );
+      const createdIds = await saveRealiseDeclarerBatch(
+        creates.map(toFields),
+        updates.map((row) => ({
+          id: row.existingRealiseId,
+          fields: toFields(row),
+        })),
+      );
+      if (createdIds.length === creates.length && createdIds.length > 0) {
+        setDrafts((prev) =>
+          prev.map((draft) => {
+            const index = creates.findIndex(
+              (row) => row.enfantId === draft.enfantId,
+            );
+            const createdId = index >= 0 ? createdIds[index] : undefined;
+            if (createdId == null) {
+              return draft;
+            }
+            return { ...draft, existingRealiseId: createdId };
+          }),
         );
+      }
+      setSaveOk(
+        `Carnet enregistré : ${creates.length} création${creates.length > 1 ? "s" : ""}, ${updates.length} mise${updates.length > 1 ? "s" : ""} à jour.`,
+      );
+      preserveSaveAlertRef.current = true;
+      try {
         await data.reload();
-      } catch (err) {
-        const done = created + updated;
-        const detail =
-          err instanceof Error ? err.message : "Enregistrement impossible.";
-        if (done > 0) {
-          await data.reload();
-          throw new Error(
-            `${done} ligne${done > 1 ? "s" : ""} enregistrée${done > 1 ? "s" : ""}${failedLabel ? `, puis échec sur « ${failedLabel} »` : ""} : ${detail}`,
-          );
-        }
-        throw err instanceof Error ? err : new Error(detail);
+      } catch {
+        preserveSaveAlertRef.current = false;
       }
     } catch (err) {
       setSaveError(
@@ -516,7 +532,7 @@ export function CraDeclarerPage() {
                 <div className="cra-carnet__footer fr-mt-2w">
                   <p className="fr-text--xs fr-hint-text fr-mb-2w">
                     Les saisies restent modifiables tant que vous n’avez pas quitté la
-                    page — cliquez pour les écrire dans Grist.
+                    page. Publier enregistre ensemble toutes les lignes modifiées.
                   </p>
                   <Button
                     type="button"
