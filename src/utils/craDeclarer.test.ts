@@ -12,6 +12,8 @@ import {
   findExistingRealiseId,
   formatCraCarnetBdcLabel,
   initCraDeclarerDrafts,
+  insertCraDeclarerDecimalSeparator,
+  normalizeCraDeclarerJoursInput,
   parseCraDeclarerJours,
 } from "./craDeclarer.ts";
 import { findSelfEquipeFromTable } from "./resolveSelfEquipeId.ts";
@@ -154,6 +156,26 @@ describe("craDeclarer filtre + upsert", () => {
     assert.equal(drafts[0]?.nbJours, "2.5");
     assert.equal(drafts[0]?.taches, "Pair programming");
     assert.equal(drafts[0]?.existingRealiseId, 50);
+  });
+
+  it("accepte la virgule française dans les jours", () => {
+    assert.equal(normalizeCraDeclarerJoursInput("0,5"), "0.5");
+    assert.equal(normalizeCraDeclarerJoursInput("1,50"), "1.50");
+    assert.equal(normalizeCraDeclarerJoursInput("2."), "2.");
+    assert.equal(normalizeCraDeclarerJoursInput(""), "");
+    assert.equal(normalizeCraDeclarerJoursInput("1,5,2"), "1.5");
+    assert.equal(normalizeCraDeclarerJoursInput("1,5,5"), "1.5");
+    assert.equal(parseCraDeclarerJours("0,5"), 0.5);
+    assert.equal(parseCraDeclarerJours("1,5,5"), 1.5);
+    assert.equal(parseCraDeclarerJours("."), null);
+  });
+
+  it("remplace la virgule frappée par un point, une seule fois", () => {
+    assert.equal(insertCraDeclarerDecimalSeparator(""), "0.");
+    assert.equal(insertCraDeclarerDecimalSeparator("1"), "1.");
+    assert.equal(insertCraDeclarerDecimalSeparator("1."), "1.");
+    assert.equal(insertCraDeclarerDecimalSeparator("1.5"), "1.5");
+    assert.equal(insertCraDeclarerDecimalSeparator("0,5"), "0.5");
   });
 
   it("parse les jours et ignore les lignes vides à la sauvegarde", () => {

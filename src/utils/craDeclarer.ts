@@ -117,10 +117,54 @@ export function initCraDeclarerDrafts(
   });
 }
 
+/**
+ * Saisie jours du carnet : chiffres et un seul séparateur.
+ * La virgule française (« 0,5 ») devient un point.
+ * Une deuxième virgule ou un deuxième point arrête la lecture :
+ * « 1,5,5 » reste 1,5 et ne devient pas 1,55.
+ */
+export function normalizeCraDeclarerJoursInput(raw: string): string {
+  let intPart = "";
+  let fracPart = "";
+  let seenSep = false;
+  for (const ch of raw) {
+    if (ch === " " || ch === "\u00a0" || ch === "\u202f" || ch === "\t") {
+      continue;
+    }
+    if (ch >= "0" && ch <= "9") {
+      if (seenSep) fracPart += ch;
+      else intPart += ch;
+      continue;
+    }
+    if (ch === "," || ch === ".") {
+      if (seenSep) break;
+      seenSep = true;
+      continue;
+    }
+    if (intPart.length > 0 || seenSep) break;
+  }
+  if (!seenSep) return intPart;
+  return `${intPart}.${fracPart}`;
+}
+
+/**
+ * Remplace une virgule frappée dans le champ numérique par un point.
+ * Le champ `type="number"` n’accepte pas la virgule du clavier français.
+ */
+export function insertCraDeclarerDecimalSeparator(current: string): string {
+  const base = normalizeCraDeclarerJoursInput(current);
+  if (base.includes(".")) return base;
+  if (!base) return "0.";
+  return `${base}.`;
+}
+
 /** Parse un champ jours : nombre ≥ 0, demi-journées OK ; vide = null (ligne ignorée). */
 export function parseCraDeclarerJours(raw: string): number | null {
-  const t = raw.trim().replace(",", ".");
-  if (!t) {
+  if (raw.includes("-")) {
+    throw new Error("Nombre de jours invalide.");
+  }
+  const t = normalizeCraDeclarerJoursInput(raw);
+  if (!t || t === ".") {
     return null;
   }
   const n = Number.parseFloat(t);

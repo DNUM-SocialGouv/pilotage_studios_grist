@@ -22,6 +22,8 @@ import {
   craDeclarerTotalHt,
   formatCraCarnetBdcLabel,
   initCraDeclarerDrafts,
+  insertCraDeclarerDecimalSeparator,
+  normalizeCraDeclarerJoursInput,
   parseCraDeclarerJours,
   periodeTimestampForMonthKey,
   type CraDeclarerDraft,
@@ -392,7 +394,6 @@ export function CraDeclarerPage() {
                           return null;
                         }
                         const joursInputId = `cra-jours-${presta.enfantId}`;
-                        const joursValue = draft.nbJours.trim().replace(",", ".");
                         const existingSuivi =
                           draft.existingRealiseId != null
                             ? suiviById.get(draft.existingRealiseId)
@@ -414,11 +415,40 @@ export function CraDeclarerPage() {
                                 inputMode="decimal"
                                 min={0}
                                 step={0.5}
+                                autoComplete="off"
                                 placeholder="0"
-                                value={joursValue}
+                                value={draft.nbJours}
+                                onKeyDown={(e) => {
+                                  if (e.key !== "," && e.key !== "Decimal") return;
+                                  e.preventDefault();
+                                  updateDraft(presta.enfantId, {
+                                    nbJours: insertCraDeclarerDecimalSeparator(
+                                      draft.nbJours,
+                                    ),
+                                  });
+                                }}
+                                onBeforeInput={(e) => {
+                                  if (e.data !== ",") return;
+                                  e.preventDefault();
+                                  updateDraft(presta.enfantId, {
+                                    nbJours: insertCraDeclarerDecimalSeparator(
+                                      draft.nbJours,
+                                    ),
+                                  });
+                                }}
+                                onPaste={(e) => {
+                                  const text = e.clipboardData.getData("text");
+                                  if (!text.includes(",")) return;
+                                  e.preventDefault();
+                                  updateDraft(presta.enfantId, {
+                                    nbJours: normalizeCraDeclarerJoursInput(text),
+                                  });
+                                }}
                                 onChange={(e) =>
                                   updateDraft(presta.enfantId, {
-                                    nbJours: e.target.value,
+                                    nbJours: normalizeCraDeclarerJoursInput(
+                                      e.target.value,
+                                    ),
                                   })
                                 }
                               />
