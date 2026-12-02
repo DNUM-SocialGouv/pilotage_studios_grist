@@ -12,6 +12,7 @@ import {
   findExistingRealiseId,
   formatCraCarnetBdcLabel,
   initCraDeclarerDrafts,
+  normalizeCraDeclarerJoursInput,
   parseCraDeclarerJours,
 } from "./craDeclarer.ts";
 import { findSelfEquipeFromTable } from "./resolveSelfEquipeId.ts";
@@ -154,6 +155,16 @@ describe("craDeclarer filtre + upsert", () => {
     assert.equal(drafts[0]?.nbJours, "2.5");
     assert.equal(drafts[0]?.taches, "Pair programming");
     assert.equal(drafts[0]?.existingRealiseId, 50);
+  });
+
+  it("accepte la virgule française dans les jours", () => {
+    assert.equal(normalizeCraDeclarerJoursInput("0,5"), "0.5");
+    assert.equal(normalizeCraDeclarerJoursInput("1,50"), "1.50");
+    assert.equal(normalizeCraDeclarerJoursInput("2."), "2.");
+    assert.equal(normalizeCraDeclarerJoursInput(""), "");
+    assert.equal(normalizeCraDeclarerJoursInput("1,5,2"), "1.52");
+    assert.equal(parseCraDeclarerJours("0,5"), 0.5);
+    assert.equal(parseCraDeclarerJours("."), null);
   });
 
   it("parse les jours et ignore les lignes vides à la sauvegarde", () => {

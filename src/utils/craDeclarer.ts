@@ -117,10 +117,33 @@ export function initCraDeclarerDrafts(
   });
 }
 
+/**
+ * Saisie jours du carnet : garde les chiffres et un seul séparateur.
+ * La virgule française (« 0,5 ») devient un point, pour ne pas dépendre
+ * d’un champ numérique qui avale la virgule du clavier.
+ */
+export function normalizeCraDeclarerJoursInput(raw: string): string {
+  const compact = raw.replace(/\s/g, "").replace(",", ".");
+  let seenDot = false;
+  let out = "";
+  for (const ch of compact) {
+    if (ch >= "0" && ch <= "9") {
+      out += ch;
+    } else if (ch === "." && !seenDot) {
+      seenDot = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
 /** Parse un champ jours : nombre ≥ 0, demi-journées OK ; vide = null (ligne ignorée). */
 export function parseCraDeclarerJours(raw: string): number | null {
-  const t = raw.trim().replace(",", ".");
-  if (!t) {
+  if (raw.includes("-")) {
+    throw new Error("Nombre de jours invalide.");
+  }
+  const t = normalizeCraDeclarerJoursInput(raw);
+  if (!t || t === ".") {
     return null;
   }
   const n = Number.parseFloat(t);
