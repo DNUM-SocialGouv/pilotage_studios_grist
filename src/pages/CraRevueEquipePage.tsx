@@ -30,7 +30,7 @@ import {
 import { labelMissionCra, missionsByIdFromRows } from "../utils/craList";
 import { formatMontantEur } from "../utils/formatMontant";
 import { extractGristReferenceId } from "../utils/gristReferences";
-import { updateRealiseRecord } from "../utils/realiseGristWrite";
+import { updateRealiseRecords } from "../utils/realiseGristWrite";
 import type { EquipeMember, MissionEnfant, SuiviMensuel } from "../types";
 
 function formatJoursAffichage(n: number): string {
@@ -210,8 +210,14 @@ export function CraRevueEquipePage() {
     }
   }, [teamMembers, selectedMemberId, preferredFirstMemberId]);
 
+  const preserveSaveAlertRef = useRef(false);
+
   useEffect(() => {
     setDrafts(initCraRevueEquipeDrafts(selectedRows));
+    if (preserveSaveAlertRef.current) {
+      preserveSaveAlertRef.current = false;
+      return;
+    }
     setSaveOk(null);
     setSaveError(null);
   }, [selectedRows, monthKey, selectedMember?.id]);
@@ -252,36 +258,24 @@ export function CraRevueEquipePage() {
       if (rows.length === 0) {
         throw new Error("Rien à enregistrer : aucune modification détectée.");
       }
-      let updated = 0;
-      let failedId: number | null = null;
+      await updateRealiseRecords(
+        rows.map((row) => ({
+          id: row.realiseId,
+          fields: buildRealiseRevueEquipeFields({
+            nbJours: row.nbJours,
+            taches: row.taches,
+            bdcId: row.bdcId,
+          }),
+        })),
+      );
+      setSaveOk(
+        `${rows.length} ligne${rows.length > 1 ? "s" : ""} mise${rows.length > 1 ? "s" : ""} à jour.`,
+      );
+      preserveSaveAlertRef.current = true;
       try {
-        for (const row of rows) {
-          failedId = row.realiseId;
-          await updateRealiseRecord(
-            row.realiseId,
-            buildRealiseRevueEquipeFields({
-              nbJours: row.nbJours,
-              taches: row.taches,
-              bdcId: row.bdcId,
-            }),
-          );
-          updated += 1;
-        }
-        failedId = null;
-        setSaveOk(
-          `${updated} ligne${updated > 1 ? "s" : ""} mise${updated > 1 ? "s" : ""} à jour.`,
-        );
         await data.reload();
-      } catch (err) {
-        const detail =
-          err instanceof Error ? err.message : "Enregistrement impossible.";
-        if (updated > 0) {
-          await data.reload();
-          throw new Error(
-            `${updated} ligne${updated > 1 ? "s" : ""} enregistrée${updated > 1 ? "s" : ""}${failedId != null ? `, puis échec sur #${failedId}` : ""} : ${detail}`,
-          );
-        }
-        throw err instanceof Error ? err : new Error(detail);
+      } catch {
+        preserveSaveAlertRef.current = false;
       }
     } catch (err) {
       setSaveError(

@@ -90,6 +90,70 @@ export function findExistingRealiseId(
   return best;
 }
 
+/**
+ * Vrai si la saisie diffère de la ligne déjà enregistrée pour ce mois.
+ * Une ligne vide sans CRA existant n’est pas une modification.
+ */
+export function craDeclarerDraftIsDirty(
+  draft: CraDeclarerDraft,
+  suivi: SuiviMensuel[],
+  intervenantId: number,
+  monthKey: string,
+): boolean {
+  const existingId = findExistingRealiseId(
+    suivi,
+    intervenantId,
+    draft.enfantId,
+    monthKey,
+  );
+  const existing =
+    existingId != null ? suivi.find((s) => s.id === existingId) : undefined;
+  const serverJours =
+    existing?.Nb_jours != null && Number.isFinite(existing.Nb_jours)
+      ? normalizeCraDeclarerJoursInput(String(existing.Nb_jours))
+      : "";
+  const serverTaches = existing?.Taches_realisees?.trim() ?? "";
+  const jours = normalizeCraDeclarerJoursInput(draft.nbJours);
+  const taches = draft.taches.trim();
+  if (existingId == null) {
+    return jours.length > 0 || taches.length > 0;
+  }
+  return jours !== serverJours || taches !== serverTaches;
+}
+
+/**
+ * Après publication, le rechargement peut arriver avant les nouvelles lignes.
+ * On garde alors la saisie locale (et l’identifiant créé) pour ne pas
+ * réécrire un doublon au prochain clic.
+ */
+export function mergeCraDeclarerDraftsAfterSave(
+  server: CraDeclarerDraft[],
+  local: CraDeclarerDraft[],
+): CraDeclarerDraft[] {
+  return server.map((row) => {
+    const prev = local.find((d) => d.enfantId === row.enfantId);
+    if (!prev) {
+      return row;
+    }
+    if (row.existingRealiseId != null) {
+      return row;
+    }
+    if (
+      prev.existingRealiseId != null ||
+      prev.nbJours.trim() ||
+      prev.taches.trim()
+    ) {
+      return {
+        ...row,
+        nbJours: prev.nbJours,
+        taches: prev.taches,
+        existingRealiseId: prev.existingRealiseId,
+      };
+    }
+    return row;
+  });
+}
+
 export function initCraDeclarerDrafts(
   rows: EquipePrestationRow[],
   suivi: SuiviMensuel[],

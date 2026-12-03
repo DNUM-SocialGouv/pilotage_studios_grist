@@ -29,7 +29,7 @@ Pas de drapeau `Page_*` dédié : l’accès repose sur `Acl_profil.Role`.
 
 1. Choisir le **mois** du carnet.
 2. Onglet **En cours** : pour chaque **mission**, renseigner les **jours** et une **description** par prestation.
-3. **Publier le carnet** → crée ou met à jour les lignes `Realise` du mois.
+3. **Publier le carnet** → crée ou met à jour, **en une seule fois**, les lignes `Realise` du mois qui ont changé (jours ou description). Une ligne déjà enregistrée et non modifiée n’est pas réécrite. Si Grist refuse le lot, aucune de ces lignes n’est écrite, et le message d’erreur reste affiché.
 
 Si une saisie existe déjà pour le mois / la prestation, le formulaire la préremplit. Sous le titre de la prestation, le carnet affiche alors en **lecture seule** « Bon de commande : » suivi uniquement du **numéro** (n° Chorus) — jamais du nom. « Sans BDC » s’il n’y a pas encore de rattachement ; « Sans numéro » si le bon est lié mais sans Chorus. Le rattachement lui-même se fait toujours via **Revue CRA équipe**, pas depuis la saisie.
 

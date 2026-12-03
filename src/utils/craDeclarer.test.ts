@@ -9,9 +9,11 @@ import {
   craDeclarerMonthOptions,
   craDeclarerPrestationGroups,
   craDeclarerTotalHt,
+  craDeclarerDraftIsDirty,
   findExistingRealiseId,
   formatCraCarnetBdcLabel,
   initCraDeclarerDrafts,
+  mergeCraDeclarerDraftsAfterSave,
   insertCraDeclarerDecimalSeparator,
   normalizeCraDeclarerJoursInput,
   parseCraDeclarerJours,
@@ -327,5 +329,82 @@ describe("formatCraCarnetBdcLabel", () => {
       ),
       "Sans numéro",
     );
+  });
+});
+
+describe("craDeclarer lot", () => {
+  const month = "2026-09";
+  const periode = Math.floor(Date.UTC(2026, 8, 1) / 1000);
+  const suivi: SuiviMensuel[] = [
+    {
+      id: 50,
+      Intervenants: 5,
+      Mission_enfant: 1,
+      Periode: periode,
+      Nb_jours: 2,
+      Taches_realisees: "Déjà saisi",
+    },
+  ];
+
+  it("ignore une ligne vide et une ligne déjà enregistrée inchangée", () => {
+    assert.equal(
+      craDeclarerDraftIsDirty(
+        { enfantId: 2, nbJours: "", taches: "", existingRealiseId: null },
+        suivi,
+        5,
+        month,
+      ),
+      false,
+    );
+    assert.equal(
+      craDeclarerDraftIsDirty(
+        { enfantId: 1, nbJours: "2", taches: "Déjà saisi", existingRealiseId: 50 },
+        suivi,
+        5,
+        month,
+      ),
+      false,
+    );
+  });
+
+  it("retient chaque ligne nouvelle ou modifiée", () => {
+    assert.equal(
+      craDeclarerDraftIsDirty(
+        { enfantId: 2, nbJours: "0.5", taches: "Nouveau", existingRealiseId: null },
+        suivi,
+        5,
+        month,
+      ),
+      true,
+    );
+    assert.equal(
+      craDeclarerDraftIsDirty(
+        { enfantId: 1, nbJours: "3", taches: "Déjà saisi", existingRealiseId: 50 },
+        suivi,
+        5,
+        month,
+      ),
+      true,
+    );
+  });
+
+  it("garde la saisie locale si le rechargement n’a pas encore la nouvelle ligne", () => {
+    const server = [
+      { enfantId: 2, nbJours: "", taches: "", existingRealiseId: null },
+    ];
+    const local = [
+      { enfantId: 2, nbJours: "1", taches: "Fait", existingRealiseId: 80 },
+    ];
+    assert.deepEqual(mergeCraDeclarerDraftsAfterSave(server, local), local);
+  });
+
+  it("prend la ligne serveur dès qu’elle est relue", () => {
+    const server = [
+      { enfantId: 2, nbJours: "1", taches: "Fait", existingRealiseId: 80 },
+    ];
+    const local = [
+      { enfantId: 2, nbJours: "1", taches: "Fait", existingRealiseId: 80 },
+    ];
+    assert.deepEqual(mergeCraDeclarerDraftsAfterSave(server, local), server);
   });
 });

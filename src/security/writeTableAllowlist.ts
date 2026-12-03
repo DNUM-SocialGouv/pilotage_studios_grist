@@ -10,6 +10,9 @@
  *   (ex-`Missions_enfants` — tableId aligné sur le métier.)
  * - `Realise` : create + update (déclaration CRA freelance + revue équipe manager — pas de delete).
  *   Déclaration : `Prestation` (ref), jours, description, période, intervenant.
+ *   Le lot du carnet part en une action `docApi.applyUserActions`
+ *   (`BulkAddRecord` / `BulkUpdateRecord`, colonnes de déclaration uniquement).
+ *   La revue groupe les mises à jour via `getTable().update` (tableau).
  *   Pas d’écriture de `Mission` ni `Equipe` (formules).
  * - `Droits_pages` : update only (page Admin droits des écrans — pas de create/delete).
  * - `Acl_profil` : create only (fiche session auto si absente — pas d’update/delete).
