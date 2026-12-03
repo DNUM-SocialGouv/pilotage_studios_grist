@@ -2706,9 +2706,24 @@ button.fr-link:disabled {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  flex: 0 0 5.5rem;
-  width: 5.5rem;
+  flex: 0 0 7.5rem;
+  width: 7.5rem;
   padding-top: 0.15rem;
+}
+
+.cra-carnet__entry-cout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  color: var(--text-mention-grey);
+  font-variant-numeric: tabular-nums;
+}
+
+.cra-carnet__entry-cout-line {
+  display: block;
 }
 
 .cra-carnet__jours-input.fr-input {
@@ -2809,6 +2824,11 @@ button.fr-link:disabled {
 
   .cra-carnet__entry-jours-unit {
     margin-top: 0;
+  }
+
+  .cra-carnet__entry-cout {
+    flex-basis: 100%;
+    margin-top: 0.25rem;
   }
 }
 

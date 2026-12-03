@@ -377,7 +377,7 @@ export const MissionCraDrawer = forwardRef<
                             }
                             searchable
                             searchLabel="Rechercher"
-                            searchPlaceholder="Nom du BDC…"
+                            searchPlaceholder="Nom ou numéro du BDC…"
                             showBulkActions={false}
                             maxSelections={1}
                             pluralEntityLabel="bons de commande"

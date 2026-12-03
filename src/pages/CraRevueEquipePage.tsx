@@ -17,6 +17,7 @@ import { NothingHerePage } from "../security/NothingHerePage";
 import {
   craDeclarerDefaultMonthKey,
   craDeclarerMonthOptions,
+  parseCraDeclarerJours,
 } from "../utils/craDeclarer";
 import {
   buildCraRevueEquipeSaveRows,
@@ -28,6 +29,7 @@ import {
   suiviSansBdc,
   type CraRevueEquipeDraft,
 } from "../utils/craRevueEquipe";
+import { estimateCraTtc } from "../utils/craTtcEstimate";
 import { labelMissionCra, missionsByIdFromRows } from "../utils/craList";
 import { formatMontantEur } from "../utils/formatMontant";
 import { extractGristReferenceId } from "../utils/gristReferences";
@@ -39,6 +41,15 @@ function formatJoursAffichage(n: number): string {
     return "0";
   }
   return String(Math.round(n * 10) / 10).replace(".", ",");
+}
+
+/** Jours brouillon → nombre, ou null si vide / invalide (sans throw). */
+function joursDraftOrNull(raw: string): number | null {
+  try {
+    return parseCraDeclarerJours(raw);
+  } catch {
+    return null;
+  }
 }
 
 function memberDisplayName(m: EquipeMember): string {
@@ -391,6 +402,15 @@ export function CraRevueEquipePage() {
                     const descInputId = `revue-desc-${draft.realiseId}`;
                     const bdcInputId = `revue-bdc-${draft.realiseId}`;
                     const missingBdc = !draft.bdcId.trim();
+                    const joursNum = joursDraftOrNull(draft.nbJours);
+                    const tjm =
+                      typeof m.TJM === "number" && Number.isFinite(m.TJM)
+                        ? m.TJM
+                        : null;
+                    const ttcEstimate =
+                      joursNum != null && tjm != null
+                        ? estimateCraTtc(joursNum, tjm)
+                        : null;
 
                     return (
                       <li
@@ -411,12 +431,25 @@ export function CraRevueEquipePage() {
                               className: "fr-input cra-carnet__jours-input",
                             }}
                           />
-                          <span
-                            className="cra-carnet__entry-jours-unit"
-                            aria-hidden="true"
+                          <div
+                            className="cra-carnet__entry-cout"
+                            aria-live="polite"
                           >
-                            j
-                          </span>
+                            {ttcEstimate ? (
+                              <>
+                                <span className="cra-carnet__entry-cout-line">
+                                  HT {formatMontantEur(ttcEstimate.htSansMarkup)}
+                                </span>
+                                <span className="cra-carnet__entry-cout-line">
+                                  TTC {formatMontantEur(ttcEstimate.ttc)}
+                                </span>
+                              </>
+                            ) : (
+                              <span className="cra-carnet__entry-cout-line">
+                                —
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <div className="cra-carnet__entry-body">
                           <div className="cra-carnet__entry-title fr-mb-2w">
@@ -471,7 +504,7 @@ export function CraRevueEquipePage() {
                             }
                             searchable
                             searchLabel="Rechercher"
-                            searchPlaceholder="Nom du BDC…"
+                            searchPlaceholder="Nom ou numéro du BDC…"
                             showBulkActions={false}
                             maxSelections={1}
                             pluralEntityLabel="bons de commande"

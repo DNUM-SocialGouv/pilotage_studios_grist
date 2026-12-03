@@ -113,7 +113,17 @@ export function DsfrSelectRichMulti(props: DsfrSelectRichMultiProps) {
     if (!q) {
       return options;
     }
-    return options.filter((o) => o.label.toLowerCase().includes(q));
+    // Aussi sur `value` (ex. id Grist) : recherche par numéro de BDC.
+    const qId = q.replace(/^#/, "");
+    return options.filter((o) => {
+      const label = o.label.toLowerCase();
+      const value = o.value.toLowerCase();
+      return (
+        label.includes(q) ||
+        value.includes(q) ||
+        (qId !== q && value.includes(qId))
+      );
+    });
   }, [options, query]);
 
   const selectAllFiltered = useCallback(() => {
