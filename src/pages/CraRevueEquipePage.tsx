@@ -8,6 +8,7 @@ import { CallOut } from "@codegouvfr/react-dsfr/CallOut";
 import { Input } from "@codegouvfr/react-dsfr/Input";
 import { Select } from "@codegouvfr/react-dsfr/Select";
 import { Tag } from "@codegouvfr/react-dsfr/Tag";
+import { DsfrSelectRichMulti } from "../components/dsfr/DsfrSelectRichMulti";
 import { EquipeAvatar } from "../components/equipe/EquipeAvatar";
 import { tdEquipeTag } from "../components/EquipeTags";
 import { useGristPa } from "../GristPaContext";
@@ -387,7 +388,6 @@ export function CraRevueEquipePage() {
                     );
                     const joursInputId = `revue-jours-${draft.realiseId}`;
                     const descInputId = `revue-desc-${draft.realiseId}`;
-                    const bdcInputId = `revue-bdc-${draft.realiseId}`;
                     const missingBdc = !draft.bdcId.trim();
 
                     return (
@@ -448,30 +448,31 @@ export function CraRevueEquipePage() {
                               rows: 2,
                             }}
                           />
-                          <Select
+                          <DsfrSelectRichMulti
                             className="fr-mt-2w"
                             label="Bon de commande"
-                            hint={
+                            hintText={
                               missingBdc
                                 ? "Action principale : rattacher cette ligne à un BDC."
                                 : undefined
                             }
-                            nativeSelectProps={{
-                              id: bdcInputId,
-                              value: draft.bdcId,
-                              onChange: (e) =>
-                                updateDraft(draft.realiseId, {
-                                  bdcId: e.target.value,
-                                }),
-                            }}
-                          >
-                            <option value="">— Choisir un BDC —</option>
-                            {bdcOptions.map((o) => (
-                              <option key={o.value} value={o.value}>
-                                {o.label}
-                              </option>
-                            ))}
-                          </Select>
+                            placeholderWhenEmpty="Rechercher un bon de commande…"
+                            options={bdcOptions}
+                            selectedValues={
+                              draft.bdcId.trim() ? [draft.bdcId] : []
+                            }
+                            onSelectedValuesChange={(values) =>
+                              updateDraft(draft.realiseId, {
+                                bdcId: values[0] ?? "",
+                              })
+                            }
+                            searchable
+                            searchLabel="Rechercher"
+                            searchPlaceholder="Nom du BDC…"
+                            showBulkActions={false}
+                            maxSelections={1}
+                            pluralEntityLabel="bons de commande"
+                          />
                         </div>
                       </li>
                     );
