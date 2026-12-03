@@ -347,7 +347,7 @@ export function CraListView() {
               }}
               searchable
               searchLabel="Rechercher"
-              searchPlaceholder="Nom…"
+              searchPlaceholder="Nom ou numéro…"
               showBulkActions={false}
               maxSelections={1}
             />

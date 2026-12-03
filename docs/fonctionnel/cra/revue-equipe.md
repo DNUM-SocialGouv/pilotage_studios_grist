@@ -26,7 +26,7 @@ Pas de drapeau `Page_*` dédié : accès par rôle (comme la déclaration).
 
 1. Choisir le **mois**.
 2. Lire les KPI d’équipe (freelances avec saisie, jours, CRA sans BDC, HT indicatif).
-3. Deux groupes d’**accordéons** : **Avec saisie ce mois** puis **Sans saisie ce mois** (un seul accordéon ouvert à la fois ; on ne peut pas tout refermer, pour ne pas perdre une saisie en cours). Pour chaque ligne CRA — jours, description, **bon de commande** (liste déroulante riche **recherchable**, un seul choix). Le libellé fermé montre le nombre de lignes, le TJM s’il est connu, et un badge si des CRA sont sans BDC.
+3. Deux groupes d’**accordéons** : **Avec saisie ce mois** puis **Sans saisie ce mois** (un seul accordéon ouvert à la fois ; on ne peut pas tout refermer, pour ne pas perdre une saisie en cours). Pour chaque ligne CRA — jours, **coût HT / TTC indicatifs** (HT = jours × TJM ; TTC = jours × TJM × majoration × TVA, comme sur la fiche mission ; `—` si TJM ou jours illisibles), description, **bon de commande** (liste déroulante riche **recherchable** par nom ou numéro, un seul choix). Le libellé fermé montre le nombre de lignes, le TJM s’il est connu, et un badge si des CRA sont sans BDC.
 4. **Enregistrer les rattachements** → met à jour **en une seule fois** les lignes `Realise` modifiées (`Nb_jours`, `Taches_realisees`, `BDC_cible`). Si Grist refuse, aucune de ces lignes n’est modifiée.
 
 Si le freelance n’a pas encore saisi : message d’info (la déclaration reste sur `/cra/declarer`).
