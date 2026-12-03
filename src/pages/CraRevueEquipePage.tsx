@@ -345,6 +345,7 @@ export function CraRevueEquipePage() {
       <Accordion
         key={m.id}
         id={`cra-revue-member-${m.id}`}
+        className="cra-carnet__member-accordion"
         titleAs="h4"
         expanded={isOpen}
         onExpandedChange={(expanded) => {
@@ -388,6 +389,7 @@ export function CraRevueEquipePage() {
                     );
                     const joursInputId = `revue-jours-${draft.realiseId}`;
                     const descInputId = `revue-desc-${draft.realiseId}`;
+                    const bdcInputId = `revue-bdc-${draft.realiseId}`;
                     const missingBdc = !draft.bdcId.trim();
 
                     return (
@@ -449,6 +451,7 @@ export function CraRevueEquipePage() {
                             }}
                           />
                           <DsfrSelectRichMulti
+                            id={bdcInputId}
                             className="fr-mt-2w"
                             label="Bon de commande"
                             hintText={

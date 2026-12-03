@@ -2749,6 +2749,17 @@ button.fr-link:disabled {
   margin-top: 0.25rem;
 }
 
+/* Liste BDC riche dans Mon carnet (revue) : pas de clip par le collapse DSFR. */
+.cra-carnet__member-accordion.fr-accordion .fr-collapse.fr-collapse--expanded {
+  overflow: visible;
+  max-height: none !important;
+  --collapse-max-height: none;
+}
+
+.cra-carnet__member-accordion.fr-accordion:focus-within {
+  z-index: 10;
+}
+
 .cra-carnet__member-accordion-label {
   display: inline-flex;
   flex-wrap: wrap;
