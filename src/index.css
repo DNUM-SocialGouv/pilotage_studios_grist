@@ -2706,9 +2706,15 @@ button.fr-link:disabled {
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  flex: 0 0 5.5rem;
+  width: 5.5rem;
+  padding-top: 0.15rem;
+}
+
+/* Revue équipe : place pour HT / TTC sous les jours (ne pas élargir le carnet freelance). */
+.cra-carnet__entry-jours--avec-cout {
   flex: 0 0 7.5rem;
   width: 7.5rem;
-  padding-top: 0.15rem;
 }
 
 .cra-carnet__entry-cout {

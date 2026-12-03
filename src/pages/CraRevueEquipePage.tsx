@@ -417,7 +417,7 @@ export function CraRevueEquipePage() {
                         key={draft.realiseId}
                         className="cra-carnet__entry fr-mb-2w"
                       >
-                        <div className="cra-carnet__entry-jours">
+                        <div className="cra-carnet__entry-jours cra-carnet__entry-jours--avec-cout">
                           <Input
                             label="Jours"
                             nativeInputProps={{
@@ -434,6 +434,7 @@ export function CraRevueEquipePage() {
                           <div
                             className="cra-carnet__entry-cout"
                             aria-live="polite"
+                            aria-label="Coût indicatif HT et TTC"
                           >
                             {ttcEstimate ? (
                               <>

@@ -113,7 +113,7 @@ export function DsfrSelectRichMulti(props: DsfrSelectRichMultiProps) {
     if (!q) {
       return options;
     }
-    // Aussi sur `value` (ex. id Grist) : recherche par numéro de BDC.
+    // Filtre sur libellé et sur `value` (id Grist, ex. numéro de BDC).
     const qId = q.replace(/^#/, "");
     return options.filter((o) => {
       const label = o.label.toLowerCase();
